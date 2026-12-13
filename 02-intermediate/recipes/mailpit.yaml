@@ -1,0 +1,20 @@
+# Resep: Mailpit — SMTP server palsu + Web UI untuk mengetes email lokal
+# Jalankan mandiri : docker compose -f mailpit.yaml up -d
+# Gabung ke proyek : docker compose -f compose.yaml -f ../recipes/mailpit.yaml up -d
+#
+# Config di Laravel (.env):
+#   MAIL_MAILER=smtp
+#   MAIL_HOST=mailpit
+#   MAIL_PORT=1025
+#
+# Buka inbox di browser: http://localhost:8025
+
+services:
+  mailpit:
+    image: axllent/mailpit:v1.24
+    ports:
+      - "1025:1025"   # SMTP (opsional jika diakses dari laptop)
+      - "8025:8025"   # Web UI Inbox
+    environment:
+      MP_MAX_MESSAGES: 500
+    restart: unless-stopped

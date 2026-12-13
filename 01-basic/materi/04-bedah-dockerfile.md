@@ -241,3 +241,5 @@ RUN apk add --no-cache curl
 ---
 
 ➡️ Lanjut ke **[05 — Fundamental Volume, Network & Debugging](05-volume-network-debug.md)**
+
+> 🏗️ **Ingin referensi Dockerfile lanjutan** (`HEALTHCHECK`, `LABEL`, `STOPSIGNAL`, BuildKit `--mount=type=cache/secret`, Heredoc `<<EOF`, Multi-Stage, `cargo-chef`, Multi-Platform)? Buka **[Panduan Lengkap Dockerfile Lanjutan](../../03-advanced/MATERI-DOCKERFILE-LENGKAP.md)** saat masuk Level 3.

@@ -1,0 +1,22 @@
+# Caddyfile: reverse proxy super ringkas dengan HTTPS otomatis!
+#
+# Mode LOKAL (domain *.localhost langsung HTTPS self-signed otomatis oleh Caddy):
+#   https://laravel.localhost  ->  laravel-web:80
+#   https://node.localhost     ->  node-catalog:3000
+#   https://rust.localhost     ->  rust-api:8080
+#
+# Mode VPS PRODUCTION:
+#   Cukup ganti `laravel.localhost` dengan domain aslimu (misal `app.domainku.com`).
+#   Caddy otomatis mengambil & memperpanjang sertifikat SSL Let's Encrypt gratis!
+
+laravel.localhost {
+    reverse_proxy laravel-web:80
+}
+
+node.localhost {
+    reverse_proxy node-catalog:3000
+}
+
+rust.localhost {
+    reverse_proxy rust-api:8080
+}

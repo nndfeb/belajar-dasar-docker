@@ -20,6 +20,12 @@ build + security scan + publish lewat **CI/CD**.
 
 ## Modul 1 — Multi-stage Build & Optimasi Image
 
+> 📖 **Panduan Lengkap Dockerfile Lanjutan:** untuk referensi penuh instruksi
+> lanjutan (`HEALTHCHECK`, `LABEL`, `STOPSIGNAL`, `SHELL`), scope `ARG`, `COPY --chown/--chmod`,
+> 4 jenis BuildKit `--mount` (`cache`, `secret`, `bind`, `ssh`), Heredoc `<<EOF`,
+> pola Rust `cargo-chef`, multi-platform `buildx`, dan checklist audit production,
+> baca **[MATERI-DOCKERFILE-LENGKAP.md](MATERI-DOCKERFILE-LENGKAP.md)**.
+
 **Masalah dari Level 1:** image Rust >1 GB karena compiler ikut terbawa.
 **Solusi:** pisahkan *stage build* (alat lengkap) dan *stage runtime* (hanya hasil).
 

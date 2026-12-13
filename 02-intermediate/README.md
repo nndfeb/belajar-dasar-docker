@@ -18,6 +18,11 @@ hot reload, healthcheck, dan konfigurasi lewat `.env`.
 
 ## Modul 1 — Anatomi Docker Compose
 
+> 📖 **Panduan Lengkap Docker Compose:** untuk penjelasan mendalam seluruh properti
+> YAML, flow `docker compose up`, prioritas `.env` vs `env_file` vs `environment`,
+> 3 kondisi `depends_on`, `develop.watch`, `secrets`, `external` network, multi-file
+> merge, dan kamus lengkap CLI, baca **[MATERI-DOCKER-COMPOSE-LENGKAP.md](MATERI-DOCKER-COMPOSE-LENGKAP.md)**.
+
 Compose = mendefinisikan **banyak container sekaligus** dalam satu file YAML.
 Semua service otomatis masuk ke **satu network**, dan bisa saling memanggil
 pakai **nama service**.
@@ -234,6 +239,39 @@ docker compose exec api cargo add chrono --features serde
 ---
 
 ## Modul 5 — Debugging & Workflow Harian
+
+### ⚡ Shortcut Harian dengan `Makefile`
+Setiap proyek di Level 2 sudah dilengkapi **`Makefile`** siap pakai agar kamu
+tidak perlu mengetik perintah `docker compose exec ...` panjang berulang kali:
+
+```bash
+make            # tampilkan semua shortcut yang tersedia (help)
+make up         # docker compose up -d
+make build      # docker compose up -d --build
+make logs       # ikuti log aplikasi
+make shell      # masuk shell container aplikasi
+make down       # hentikan (data DB tetap aman)
+make backup     # dump database ke file .sql
+
+# Khusus Laravel (di 02-laravel-mysql-redis/):
+make migrate
+make tinker
+make artisan cmd="make:model Product -mcr"
+make composer cmd="require laravel/sanctum"
+make tools      # nyalakan phpMyAdmin
+
+# Khusus Rust (di 03-rust-postgres/):
+make test
+make check
+make add crate=chrono
+```
+
+> 🛠️ Ingin menerapkan struktur Level 2 ini ke proyekmu yang sudah ada? Ikuti
+> panduan langkah demi langkah di [**DOCKERIZE-EXISTING-PROJECT.md**](../DOCKERIZE-EXISTING-PROJECT.md).
+>
+> 🍳 Butuh service tambahan (Mailpit untuk email, MinIO untuk S3 lokal, Caddy untuk HTTPS otomatis, Monitoring Grafana, atau VS Code Dev Containers)? Lihat kumpulan resep siap pakai di [**`recipes/`**](recipes/README.md).
+
+### Tabel Troubleshooting Cepat
 
 | Masalah | Cara cek / solusi |
 |---------|-------------------|

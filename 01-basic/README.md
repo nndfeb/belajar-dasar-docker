@@ -23,7 +23,7 @@ Level 1, makin mudah Level 2 & 3!
 | **7** | Praktik Dockerfile #3 (PHP/Laravel via Composer container) | — | [Latihan C — Laravel + SQLite](#latihan-c--laravel--sqlite) |
 | **8** | Volume, Bind Mount, Network, `0.0.0.0`, SOP Debugging | [05 — Volume, Network & Debug](materi/05-volume-network-debug.md) | [Praktik Volume & Network](#praktik-volume--network) |
 | **9** | Database di container + Proyek Nyata App ↔ DB manual | [`04-databases/README.md`](04-databases/README.md) & [06 — Praktik Step-by-Step](materi/06-praktik-nyata-step-by-step.md) | Jalankan semua DB + [Misi 4: Buku Tamu (Node + Postgres)](materi/06-praktik-nyata-step-by-step.md#misi-4--proyek-nyata-multi-container-nodejs--postgresql-manual-cli) |
-| **10** | Larangan wajib dihindari + Uji mandiri tanpa contekan | [⛔ Larangan & Best Practices](../LARANGAN-DAN-BEST-PRACTICES.md) | [Tantangan Level 1](#-tantangan-level-1) |
+| **10** | Lab debugging + Larangan + Uji mandiri tanpa contekan | [🩺 6 Lab Debugging](06-debug-labs/README.md) & [⛔ Larangan](../LARANGAN-DAN-BEST-PRACTICES.md) | Selesaikan 6 lab rusak + [Tantangan Level 1](#-tantangan-level-1) |
 
 ---
 
