@@ -57,6 +57,7 @@ tidak pernah tersandung masalah yang sama dua kali.
 - [ ] Coba backup & restore database di container
 - [ ] Setup pipeline CI/CD GitHub Actions (`03-advanced/03-ci-cd/docker-publish.yml`)
 - [ ] Coba stack monitoring cAdvisor + Prometheus + Grafana (`02-intermediate/recipes/monitoring.yaml`)
+- [ ] Kerjakan **[30 Soal Kuis Evaluasi & Studi Kasus Nyata](KUIS-EVALUASI.md)** (target skor ≥ 25/30)
 
 ---
 

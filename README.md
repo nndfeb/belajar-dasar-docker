@@ -42,6 +42,7 @@ Database di container      Debugging container           Fullstack + reverse pro
 | 🐙 [`02-intermediate/MATERI-DOCKER-COMPOSE-LENGKAP.md`](02-intermediate/MATERI-DOCKER-COMPOSE-LENGKAP.md) | Referensi lengkap Docker Compose (flow, semua properti YAML, prioritas `.env`, `watch`, `secrets`, external network, CLI) |
 | ⛔ [`LARANGAN-DAN-BEST-PRACTICES.md`](LARANGAN-DAN-BEST-PRACTICES.md) | **25 larangan wajib dihindari** & 10 aturan emas anti-bencana |
 | 🛠️ [`DOCKERIZE-EXISTING-PROJECT.md`](DOCKERIZE-EXISTING-PROJECT.md) | Playbook step-by-step memindahkan proyek lama ke Docker |
+| 📝 [`KUIS-EVALUASI.md`](KUIS-EVALUASI.md) | **30 soal kuis & studi kasus nyata** (Basic–Advanced) lengkap dengan kunci jawaban & pembahasan |
 | 📈 [`PROGRESS.md`](PROGRESS.md) | Tracker kemajuan belajar, benchmark ukuran image, & buku catatan error pribadi |
 
 ## 📁 Struktur Repo
@@ -53,6 +54,7 @@ Database di container      Debugging container           Fullstack + reverse pro
 ├── DECISION-GUIDE.md                # Matriks "Kapan Pakai Apa?"
 ├── LARANGAN-DAN-BEST-PRACTICES.md   # 25 pantangan & 10 aturan emas Docker
 ├── DOCKERIZE-EXISTING-PROJECT.md    # Playbook Dockerize proyek yang sudah ada
+├── KUIS-EVALUASI.md                 # 30 soal kuis & studi kasus nyata + pembahasan
 ├── PROGRESS.md                      # Tracker belajar & jurnal error pribadi
 ├── 01-basic/
 │   ├── materi/                      # 6 modul fundamental (analogi, flow, CLI, Dockerfile, volume/net, praktik step-by-step)
