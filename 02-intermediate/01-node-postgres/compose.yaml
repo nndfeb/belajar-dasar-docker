@@ -1,0 +1,43 @@
+# Docker Compose: Node.js (Express) + PostgreSQL + Adminer
+# Nilai ${...} diambil dari file .env di folder yang sama.
+
+services:
+  api:
+    build: .
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    env_file: .env
+    volumes:
+      - ./:/app              # bind mount -> edit kode langsung terlihat (hot reload)
+      - /app/node_modules    # anonymous volume -> node_modules milik container tidak tertimpa
+    depends_on:
+      postgres:
+        condition: service_healthy   # tunggu sampai DB benar-benar siap
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "5432:5432"          # opsional: agar bisa diakses DBeaver/TablePlus dari laptop
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  adminer:
+    image: adminer
+    ports:
+      - "8081:8080"
+    depends_on:
+      - postgres
+
+volumes:
+  pgdata:

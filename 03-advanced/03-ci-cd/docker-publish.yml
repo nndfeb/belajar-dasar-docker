@@ -1,0 +1,98 @@
+# GitHub Actions: build, scan, dan push image ke GitHub Container Registry (GHCR).
+# Cara pakai: salin file ini ke  .github/workflows/docker-publish.yml  di root repo.
+# Catatan: cek versi terbaru tiap action di GitHub Marketplace sebelum dipakai.
+
+name: Docker Build & Publish
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*.*.*"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write          # dibutuhkan untuk push ke ghcr.io
+
+env:
+  REGISTRY: ghcr.io
+  BASE_PATH: 03-advanced/01-production-images
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:              # satu job per service, berjalan paralel
+        include:
+          - service: node-catalog
+            context: node
+            target: ""
+          - service: rust-api
+            context: rust
+            target: ""
+          - service: laravel-app
+            context: laravel
+            target: app
+          - service: laravel-web
+            context: laravel
+            target: web
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login ke GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Generate tag & label
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ github.repository_owner }}/${{ matrix.service }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=semver,pattern={{version}}
+            type=sha,prefix=sha-
+
+      # Build sekali, load ke runner untuk discan dulu
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ env.BASE_PATH }}/${{ matrix.context }}
+          target: ${{ matrix.target }}
+          load: true
+          tags: scan-target:${{ matrix.service }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+      # Best practice keamanan supply-chain: pin action pihak ketiga ke commit SHA
+      # rilis terbaru (bukan @master), misal aquasecurity/trivy-action@<sha>
+      - name: Scan kerentanan (Trivy)
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: scan-target:${{ matrix.service }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"     # gagalkan pipeline jika ada CVE kritis yang bisa diperbaiki
+
+      - name: Push image
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ env.BASE_PATH }}/${{ matrix.context }}
+          target: ${{ matrix.target }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.service }}

@@ -1,0 +1,92 @@
+# Docker Compose: Laravel (Nginx + PHP-FPM) + MySQL + Redis + Queue Worker
+#
+#   Browser ──▶ web (nginx:80) ──fastcgi──▶ app (php-fpm:9000) ──▶ mysql / redis
+#                                           queue (artisan queue:work) ──▶ redis
+
+x-laravel-app: &laravel-app          # YAML anchor: konfigurasi yang dipakai ulang
+  build:
+    context: .
+    args:
+      UID: ${UID:-1000}
+      GID: ${GID:-1000}
+  image: belajar/laravel-dev
+  volumes:
+    - ./src:/var/www/html
+  depends_on:
+    mysql:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  app:
+    <<: *laravel-app
+
+  queue:
+    <<: *laravel-app
+    command: php artisan queue:work --tries=3 --sleep=1
+    restart: unless-stopped
+
+  web:
+    image: nginx:1.27-alpine
+    ports:
+      - "${APP_PORT:-8000}:80"
+    volumes:
+      - ./src:/var/www/html:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE}
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - mysqldata:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Service opsional: hanya aktif dengan  --profile tools
+  phpmyadmin:
+    image: phpmyadmin
+    profiles: ["tools"]
+    environment:
+      PMA_HOST: mysql
+    ports:
+      - "8082:80"
+    depends_on:
+      - mysql
+
+  # Vite dev server untuk asset frontend: --profile frontend
+  node:
+    image: node:24-alpine
+    profiles: ["frontend"]
+    working_dir: /var/www/html
+    user: "${UID:-1000}:${GID:-1000}"
+    volumes:
+      - ./src:/var/www/html
+    ports:
+      - "5173:5173"
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+
+volumes:
+  mysqldata:
+  redisdata:

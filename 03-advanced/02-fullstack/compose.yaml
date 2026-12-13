@@ -1,0 +1,226 @@
+# =====================================================================
+#  FULLSTACK PRODUCTION-LIKE STACK
+#
+#                         ┌──────────── network: frontend ─────────────┐
+#  Internet ─▶ gateway ──▶│ laravel-web   node-catalog   rust-api      │
+#             (nginx)     └──────┬──────────────┬─────────────┬────────┘
+#                        ┌───────┴── network: backend (internal) ──────┐
+#                        │ laravel-app/queue/scheduler                  │
+#                        │ mysql   redis   mongo   postgres             │
+#                        └──────────────────────────────────────────────┘
+# =====================================================================
+
+name: belajar-fullstack
+
+# ---------- Blok konfigurasi yang dipakai ulang ----------
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"   # rotasi log agar disk tidak penuh
+    max-file: "3"
+
+x-hardening: &hardening
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+x-laravel: &laravel
+  build:
+    context: ../01-production-images/laravel
+    target: app
+  image: belajar/laravel-app:latest
+  restart: unless-stopped
+  logging: *default-logging
+  environment: &laravel-env
+    APP_ENV: production
+    APP_DEBUG: "false"
+    APP_KEY: ${APP_KEY:?APP_KEY wajib diisi di .env}
+    APP_URL: ${APP_URL}
+    LOG_CHANNEL: stderr            # log ke stdout/stderr -> terbaca `docker logs`
+    DB_CONNECTION: mysql
+    DB_HOST: mysql
+    DB_PORT: 3306
+    DB_DATABASE: ${MYSQL_DATABASE}
+    DB_USERNAME: ${MYSQL_USER}
+    DB_PASSWORD: ${MYSQL_PASSWORD}
+    REDIS_CLIENT: phpredis
+    REDIS_HOST: redis
+    REDIS_PASSWORD: ${REDIS_PASSWORD}
+    CACHE_STORE: redis
+    SESSION_DRIVER: redis
+    QUEUE_CONNECTION: redis
+  depends_on:
+    mysql:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  networks: [backend]
+
+services:
+  # ================= GATEWAY =================
+  gateway:
+    image: nginx:1.27-alpine
+    ports:
+      - "${GATEWAY_PORT:-8080}:80"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      laravel-web:
+        condition: service_healthy
+      node-catalog:
+        condition: service_healthy
+      rust-api:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: *default-logging
+    networks: [frontend]
+
+  # ================= LARAVEL =================
+  laravel-app:
+    <<: *laravel
+    environment:
+      <<: *laravel-env
+      RUN_MIGRATIONS: "true"       # hanya service ini yang menjalankan migrate
+
+  laravel-queue:
+    <<: *laravel
+    command: ["php", "artisan", "queue:work", "--tries=3", "--max-time=3600"]
+    healthcheck:
+      disable: true
+
+  laravel-scheduler:
+    <<: *laravel
+    command: ["php", "artisan", "schedule:work"]
+    healthcheck:
+      disable: true
+
+  laravel-web:
+    build:
+      context: ../01-production-images/laravel
+      target: web
+    image: belajar/laravel-web:latest
+    depends_on:
+      laravel-app:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: *default-logging
+    networks: [frontend, backend]
+
+  # ================= NODE =================
+  node-catalog:
+    build: ../01-production-images/node
+    image: belajar/node-catalog:latest
+    <<: *hardening
+    read_only: true                # filesystem container read-only
+    tmpfs: [/tmp]
+    environment:
+      MONGO_URL: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongo:27017/${MONGO_DB}?authSource=admin
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 256M }
+    restart: unless-stopped
+    logging: *default-logging
+    networks: [frontend, backend]
+
+  # ================= RUST =================
+  rust-api:
+    build: ../01-production-images/rust
+    image: belajar/rust-api:latest
+    <<: *hardening
+    read_only: true
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 128M }
+    restart: unless-stopped
+    logging: *default-logging
+    networks: [frontend, backend]
+
+  # ================= DATABASES =================
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    volumes: [mysqldata:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    deploy:
+      resources:
+        limits: { memory: 1G }
+    restart: unless-stopped
+    logging: *default-logging
+    networks: [backend]
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    logging: *default-logging
+    networks: [backend]
+
+  mongo:
+    image: mongo:8
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+    volumes: [mongodata:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    logging: *default-logging
+    networks: [backend]
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD}"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    restart: unless-stopped
+    logging: *default-logging
+    networks: [backend]
+
+networks:
+  frontend:
+  backend:
+    internal: true    # tidak bisa diakses dari/ke internet -> database terisolasi
+
+volumes:
+  mysqldata:
+  pgdata:
+  mongodata:
+  redisdata:

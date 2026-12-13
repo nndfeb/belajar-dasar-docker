@@ -1,0 +1,17 @@
+# Dependencies & build output
+node_modules/
+vendor/
+target/
+
+# Env files (rahasia)
+.env
+!.env.example
+secrets/
+
+# Source Laravel yang di-generate saat praktik (composer create-project)
+01-basic/03-laravel-sqlite/src/
+02-intermediate/02-laravel-mysql-redis/src/
+03-advanced/01-production-images/laravel/src/
+
+# OS
+.DS_Store

@@ -1,0 +1,38 @@
+# Docker Compose: Rust (Axum + SQLx) + PostgreSQL, dengan hot reload cargo-watch
+
+services:
+  api:
+    build: .
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      RUST_BACKTRACE: "1"
+    volumes:
+      - ./:/app                              # source code (live edit)
+      - cargo-registry:/usr/local/cargo/registry  # cache crate yang diunduh
+      - cargo-target:/app/target             # cache hasil compile -> rebuild cepat
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"     # 5433 di host agar tidak bentrok dengan proyek Node
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
+  cargo-registry:
+  cargo-target:

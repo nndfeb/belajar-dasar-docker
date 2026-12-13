@@ -1,0 +1,19 @@
+# File override untuk DEBUG lokal. Pakai bersama file utama:
+#   docker compose -f compose.yaml -f compose.debug.yaml up -d
+# Compose menggabungkan (merge) keduanya: port database dibuka ke laptop
+# hanya saat butuh debugging. Database tetap butuh network "frontend"
+# karena network "backend" bersifat internal (tidak bisa publish port).
+
+services:
+  mysql:
+    ports: ["127.0.0.1:3306:3306"]
+    networks: [backend, frontend]
+  postgres:
+    ports: ["127.0.0.1:5432:5432"]
+    networks: [backend, frontend]
+  mongo:
+    ports: ["127.0.0.1:27017:27017"]
+    networks: [backend, frontend]
+  redis:
+    ports: ["127.0.0.1:6379:6379"]
+    networks: [backend, frontend]
