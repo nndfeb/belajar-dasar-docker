@@ -1,0 +1,12 @@
+# ==============================================================================
+# FILE: .dockerignore
+# ==============================================================================
+# Daftar file/folder yang TIDAK PERLU dikirim ke Docker saat proses "build".
+# Tujuannya: proses build jadi lebih cepat dan aman (password tidak ikut terbawa).
+# ==============================================================================
+
+.git
+.env
+src/
+*.md
+*.sql

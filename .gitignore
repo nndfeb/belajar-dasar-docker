@@ -12,6 +12,7 @@ secrets/
 01-basic/03-laravel-sqlite/src/
 02-intermediate/02-laravel-mysql-redis/src/
 03-advanced/01-production-images/laravel/src/
+praktik-laravel-mysql/src/
 
 # OS
 .DS_Store

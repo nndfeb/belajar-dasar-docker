@@ -1,0 +1,115 @@
+# ==============================================================================
+# FILE: compose.yaml
+# ==============================================================================
+# Docker Compose adalah "DIRIGEN ORKESTRA" yang menyalakan, menghubungkan,
+# dan mematikan SEMUA container sekaligus hanya dengan 1 perintah.
+#
+# Alur kerja aplikasi kita:
+#
+#   Browser (kamu)
+#      │  http://localhost:8000
+#      ▼
+#   [web: Nginx]       <- Pelayan: terima request dari browser
+#      │  port 9000 (internal Docker)
+#      ▼
+#   [app: PHP-FPM]     <- Koki: jalankan kode PHP Laravel di folder ./src
+#      │  port 3306 (internal Docker, alamat host: "mysql")
+#      ▼
+#   [mysql: MySQL 8.4] <- Kulkas: simpan seluruh data tabel secara permanen
+#      ▲
+#      │  http://localhost:8080
+#   [phpmyadmin]       <- Tampilan web untuk melihat & mengelola isi MySQL
+# ==============================================================================
+
+services:
+  # ----------------------------------------------------------------------------
+  # SERVICE 1: app (PHP-FPM + Composer untuk menjalankan Laravel)
+  # ----------------------------------------------------------------------------
+  app:
+    # Bangun image sendiri menggunakan Dockerfile di folder ini (".")
+    build:
+      context: .
+      args:
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
+    # Nama container agar mudah dikenali saat menjalankan "docker compose ps"
+    container_name: belajar-laravel-app
+    # Bind Mount: menghubungkan folder ./src di laptop <-> /var/www/html di container
+    # Efeknya: ubah kode di VS Code -> langsung berubah di container tanpa rebuild!
+    volumes:
+      - ./src:/var/www/html
+    # Tunggu sampai container "mysql" benar-benar SIAP (healthy) sebelum app jalan
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  # ----------------------------------------------------------------------------
+  # SERVICE 2: web (Nginx Web Server - pintu masuk dari Browser)
+  # ----------------------------------------------------------------------------
+  web:
+    # Langsung pakai image resmi Nginx yang ringan (tidak perlu buat Dockerfile)
+    image: nginx:1.27-alpine
+    container_name: belajar-laravel-web
+    # Hubungkan port laptop (APP_PORT, default 8000) ke port 80 milik Nginx
+    ports:
+      - "${APP_PORT:-8000}:80"
+    volumes:
+      # Nginx butuh membaca file statis (CSS, JS, gambar) dari ./src
+      # ":ro" artinya Read-Only (Nginx hanya boleh baca, tidak boleh ubah file)
+      - ./src:/var/www/html:ro
+      # Masukkan file konfigurasi Nginx buatan kita
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    # Jalankan Nginx setelah service "app" dibuat
+    depends_on:
+      - app
+
+  # ----------------------------------------------------------------------------
+  # SERVICE 3: mysql (Database MySQL 8.4)
+  # ----------------------------------------------------------------------------
+  mysql:
+    # Pakai image resmi MySQL versi 8.4 (LTS / Long Term Support)
+    image: mysql:8.4
+    container_name: belajar-laravel-mysql
+    # Variabel environment untuk otomatis membuat database & user saat pertama jalan
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-laravel_belajar}
+      MYSQL_USER: ${DB_USERNAME:-laravel}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-rahasia}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootrahasia}
+    # Buka port 3306 ke laptop (opsional, berguna kalau mau konek pakai DBeaver/TablePlus)
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    # Named Volume: menyimpan data MySQL secara PERMANEN di Docker
+    # Data TIDAK AKAN HILANG walaupun container dimatikan (docker compose down)
+    volumes:
+      - mysql_data:/var/lib/mysql
+    # Healthcheck: Docker akan rutin mengetuk pintu MySQL tiap 5 detik
+    # untuk memastikan MySQL benar-benar sudah siap menerima koneksi dari Laravel
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # ----------------------------------------------------------------------------
+  # SERVICE 4: phpmyadmin (Antarmuka Web untuk Melihat Isi Database MySQL)
+  # ----------------------------------------------------------------------------
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: belajar-laravel-pma
+    # Buka di browser: http://localhost:8080
+    ports:
+      - "${PMA_PORT:-8080}:80"
+    environment:
+      # Beri tahu phpMyAdmin bahwa server MySQL ada di nama service "mysql"
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+# ==============================================================================
+# NAMED VOLUMES (Penyimpanan Permanen yang Dikelola Docker)
+# ==============================================================================
+volumes:
+  mysql_data:
