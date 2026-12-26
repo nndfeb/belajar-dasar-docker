@@ -13,6 +13,7 @@ secrets/
 02-intermediate/02-laravel-mysql-redis/src/
 03-advanced/01-production-images/laravel/src/
 praktik-laravel-mysql/src/
+praktik-astro-nodejs/src/
 
 # OS
 .DS_Store

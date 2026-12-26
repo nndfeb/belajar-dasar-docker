@@ -1,0 +1,53 @@
+# ==============================================================================
+# FILE: compose.yaml
+# ==============================================================================
+# Mengatur environment development untuk Astro (Node.js).
+#
+# Bandingkan dengan proyek Laravel + MySQL sebelumnya!
+# - Di Laravel: butuh 4 container (Nginx, PHP-FPM, MySQL, phpMyAdmin).
+# - Di Astro (dev): cukup 1 container Node.js saja karena Astro sudah punya
+#   dev server bawaan (Vite) lengkap dengan Hot Reload (ubah kode -> browser
+#   otomatis refresh sendiri!).
+#
+# Alur kerja:
+#   Browser (kamu) ── http://localhost:4321 ──▶ [astro: Node.js + Vite:4321]
+#                                                      ▲
+#                                                      │ Bind Mount (./src <-> /app)
+#                                                VS Code di laptopmu
+# ==============================================================================
+
+services:
+  astro:
+    build:
+      context: .
+      args:
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
+    container_name: belajar-astro-dev
+    # Hubungkan port laptop (4321) ke port 4321 di dalam container Astro
+    ports:
+      - "${ASTRO_PORT:-4321}:4321"
+    # Bind Mount: folder ./src di laptop <-> /app di dalam container
+    # Setiap kali kamu edit kode di VS Code, Astro langsung mendeteksi & refresh!
+    volumes:
+      - ./src:/app
+    environment:
+      # Memastikan fitur auto-reload (file watcher) tetap sensitif di WSL2 / Docker
+      CHOKIDAR_USEPOLLING: "true"
+      # Nonaktifkan telemetri anonim Astro (opsional, biar terminal bersih)
+      ASTRO_TELEMETRY_DISABLED: "1"
+    # Perintah pintar:
+    # - Kalau package.json SUDAH ada -> otomatis install (jika perlu) lalu jalankan Astro dev server
+    #   WAJIB pakai "--host 0.0.0.0" agar bisa diakses dari browser laptop!
+    # - Kalau src/ MASIH kosong -> container tetap menyala menunggu kamu install Astro
+    command: >
+      sh -c "if [ -f package.json ]; then
+        if [ ! -d node_modules ]; then npm install; fi;
+        npm run dev -- --host 0.0.0.0 --port 4321;
+      else
+        echo '==============================================================';
+        echo 'Container Astro SIAP! Folder src/ masih kosong.';
+        echo 'Jalankan: docker compose exec astro npm create astro@latest .';
+        echo '==============================================================';
+        tail -f /dev/null;
+      fi"

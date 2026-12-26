@@ -1,0 +1,14 @@
+# ==============================================================================
+# FILE: .dockerignore
+# ==============================================================================
+# File/folder yang TIDAK perlu dikirim ke Docker saat proses build image.
+# Sangat penting di proyek Node.js agar folder node_modules yang besar tidak
+# ikut dikirim ke mesin build Docker!
+# ==============================================================================
+
+.git
+.env
+src/
+node_modules/
+dist/
+*.md
