@@ -1,0 +1,118 @@
+# ==============================================================================
+# FILE: compose.yaml (FULLSTACK: ASTRO + LARAVEL API + MYSQL + NGINX GATEWAY)
+# ==============================================================================
+# Arsitektur 1 Pintu (Reverse Proxy / Gateway):
+#
+#   Browser Kamu (http://localhost:8088)
+#        │
+#        ▼  (SATU-SATUNYA pintu yang terbuka ke laptop!)
+#   [gateway: Nginx]
+#        ├── /*      ──▶ [frontend: Astro:4321]    (tanpa buka port ke laptop!)
+#        └── /api/*  ──▶ [backend: Laravel:9000]   (tanpa buka port ke laptop!)
+#                              │
+#                              ▼
+#                        [mysql: MySQL 8.4:3306]   (tanpa buka port ke laptop!)
+#                              ▲
+#                        [phpmyadmin]  (opsional: nyala dengan --profile tools)
+# ==============================================================================
+
+services:
+  # ----------------------------------------------------------------------------
+  # 1. GATEWAY (Nginx Reverse Proxy — SATU-SATUNYA pintu yang dibuka ke laptop)
+  # ----------------------------------------------------------------------------
+  gateway:
+    image: nginx:1.27-alpine
+    container_name: fullstack-gateway
+    ports:
+      - "${GATEWAY_PORT:-8088}:80"
+    volumes:
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./backend:/var/www/html:ro
+    depends_on:
+      - frontend
+      - backend
+
+  # ----------------------------------------------------------------------------
+  # 2. FRONTEND (Astro / Node.js 22 — HANYA bisa diakses lewat gateway!)
+  # ----------------------------------------------------------------------------
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend/Dockerfile
+      args:
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
+    container_name: fullstack-frontend
+    # PERHATIKAN: Tidak ada "ports:" di sini! Frontend aman di jaringan internal.
+    volumes:
+      - ./frontend:/app
+    environment:
+      CHOKIDAR_USEPOLLING: "true"
+      ASTRO_TELEMETRY_DISABLED: "1"
+    command: >
+      sh -c "if [ -f package.json ]; then
+        if [ ! -d node_modules ]; then npm install; fi;
+        npm run dev -- --host 0.0.0.0 --port 4321;
+      else
+        echo 'Frontend siap! Jalankan install Astro dari README.md.';
+        tail -f /dev/null;
+      fi"
+
+  # ----------------------------------------------------------------------------
+  # 3. BACKEND (Laravel / PHP 8.4 FPM — HANYA bisa diakses lewat gateway!)
+  # ----------------------------------------------------------------------------
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile
+      args:
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
+    container_name: fullstack-backend
+    # PERHATIKAN: Tidak ada "ports:" di sini! Backend aman di jaringan internal.
+    volumes:
+      - ./backend:/var/www/html
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  # ----------------------------------------------------------------------------
+  # 4. MYSQL (Database MySQL 8.4 — HANYA bisa diakses oleh backend & phpmyadmin!)
+  # ----------------------------------------------------------------------------
+  mysql:
+    image: mysql:8.4
+    container_name: fullstack-mysql
+    # PERHATIKAN: Tidak ada "ports:" ke laptop! Jadi TIDAK AKAN bentrok port 3306
+    # meskipun proyek praktik-laravel-mysql kamu juga sedang menyala bersamaan!
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-fullstack_belajar}
+      MYSQL_USER: ${DB_USERNAME:-laravel}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-rahasia}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootrahasia}
+    volumes:
+      - fullstack_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # ----------------------------------------------------------------------------
+  # 5. PHPMYADMIN (Service Opsional dengan "profiles" -> hemat RAM!)
+  #    Hanya menyala jika dijalankan dengan: docker compose --profile tools up -d
+  # ----------------------------------------------------------------------------
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: fullstack-pma
+    profiles: ["tools"]
+    ports:
+      - "${PMA_PORT:-8089}:80"
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+volumes:
+  fullstack_mysql_data:

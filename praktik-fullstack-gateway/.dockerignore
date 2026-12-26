@@ -1,0 +1,8 @@
+# Abaikan source code & dependency saat build image (dipasang lewat bind mount)
+.git
+.env
+backend/
+frontend/
+node_modules/
+vendor/
+*.md

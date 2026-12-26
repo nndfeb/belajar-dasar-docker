@@ -14,6 +14,8 @@ secrets/
 03-advanced/01-production-images/laravel/src/
 praktik-laravel-mysql/src/
 praktik-astro-nodejs/src/
+praktik-fullstack-gateway/backend/
+praktik-fullstack-gateway/frontend/
 
 # OS
 .DS_Store
